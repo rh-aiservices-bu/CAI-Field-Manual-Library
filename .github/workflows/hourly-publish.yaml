@@ -64,9 +64,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: rh-aiservices-bu/CAI-Field-Manual-Shell
-          # Keep in sync with hugo.yaml module.imports[].version. fetch-depth 0
-          # lets the short SHA resolve.
-          ref: 1f1471c74947
+          # Keep in sync with hugo.yaml module.imports[].version. Full 40-char
+          # SHA: actions/checkout resolves only branch/tag names or full SHAs
+          # (a 12-char ref fails with "A branch or tag with the name … could
+          # not be found").
+          ref: 1f1471c74947f3159cad88228c008ffcdea5629a
           path: shell
           fetch-depth: 0
 
