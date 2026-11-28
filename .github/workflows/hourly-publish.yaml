@@ -64,13 +64,18 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: rh-aiservices-bu/CAI-Field-Manual-Shell
-          # Keep in sync with hugo.yaml module.imports[].version. Full 40-char
-          # SHA: actions/checkout resolves only branch/tag names or full SHAs
-          # (a 12-char ref fails with "A branch or tag with the name … could
-          # not be found").
-          ref: 1f1471c74947f3159cad88228c008ffcdea5629a
-          path: shell
+          # Shell main with full history; the pin itself is applied in the next
+          # step, parsed from hugo.yaml (single source of truth).
+          ref: main
           fetch-depth: 0
+          path: shell
+
+      - name: Check out Shell at the commit pinned in hugo.yaml
+        if: steps.pins.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          shell_ref=$(awk '/CAI-Field-Manual-Shell/{f=1} f && /^ *version:/{sub(/^ *version: */,""); print; exit}' hugo.yaml)
+          git -C shell checkout --quiet --detach "$shell_ref"
+          echo "Shell module at $(git -C shell rev-parse HEAD)"
 
       - name: Set up Go
         if: steps.pins.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
