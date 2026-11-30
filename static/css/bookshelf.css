@@ -17,6 +17,13 @@
   margin: 40px 0 0;
 }
 
+.td-bookshelf__item {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
 .td-bookshelf__book {
   /* Muted, tarnished foil instead of fresh gold -- the cover's had decades
      of handling. */
@@ -81,17 +88,24 @@
     inset 0 0 18px rgba(0, 0, 0, 0.35);
   text-decoration: none;
   color: var(--gold);
-  transition:
-    transform 0.2s ease,
-    filter 0.2s ease;
+  transition: filter 0.2s ease;
 }
 
+/* Lift lives on the wrapper so book and print affordance move together;
+   only the filter (shadow) changes on the book itself. */
+.td-bookshelf__item:hover,
+.td-bookshelf__item:focus-within {
+  transform: translateY(-8px);
+}
+
+.td-bookshelf__item:hover .td-bookshelf__book,
+.td-bookshelf__item:focus-within .td-bookshelf__book,
 .td-bookshelf__book:hover,
 .td-bookshelf__book:focus-visible {
-  transform: translateY(-8px);
   filter: saturate(0.85) sepia(0.06)
     drop-shadow(0 20px 28px rgba(0, 0, 0, 0.55));
 }
+
 
 /* Gold-foil ridge, like the raised bands on a real bound spine --
    tarnished rather than a fresh shine. */
@@ -178,4 +192,40 @@
     rgba(82, 58, 36, 0.98)
   );
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* Print affordance: sibling anchor positioned above the emblem;
+   not nested — nested anchors are invalid HTML and the parser splits
+   the DOM, breaking the :has()/pointer-events trick. Two-line label
+   uses centered text with tighter line-height. */
+.td-bookshelf__print {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(227, 197, 131, 0.42);
+  font-size: 0.58rem;
+  line-height: 1.2;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--gold, #c9b081);
+  background: rgba(0, 0, 0, 0.32);
+  text-decoration: none;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  z-index: 1;
+  transition: background 0.15s ease;
+}
+
+.td-bookshelf__print:hover,
+.td-bookshelf__print:focus-visible {
+  background: rgba(0, 0, 0, 0.52);
+  color: var(--gold, #c9b081);
+  text-decoration: none;
 }

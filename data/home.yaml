@@ -20,10 +20,12 @@ bookshelf:
     - title: Hello World
       subtitle: General example
       url: hello-world/
+      standalone_url: https://rh-aiservices-bu.github.io/CAI-Field-Manual-Hello-World/
       icon: fa-solid fa-seedling
-    - title: Migration 2.25 → 3.5
+    - title: Migration<br>2.25 → 3.5
       # subtitle: Getting from 2 to 3
       url: rhoai-2-25-to-3-5/
+      standalone_url: https://rh-aiservices-bu.github.io/CAI-Field-Manual-Migration-2-3/
       icon: fa-solid fa-route
     - title: Inference
       subtitle: (coming soon)
@@ -32,7 +34,9 @@ bookshelf:
     - title: MaaS
       subtitle: Models-as-a-Service
       url: maas/
+      standalone_url: https://rh-aiservices-bu.github.io/CAI-Field-Manual-MaaS/
       icon: fa-solid fa-cloud
+
 
 cards:
   eyebrow: Structure
