@@ -39,7 +39,7 @@
             <span class="td-bookshelf__band td-bookshelf__band--tight"></span>
           </a>
           {{- with $item.standalone_url }}
-          <a class="td-bookshelf__print" href="{{ . }}" title="Open the standalone {{ $item.title | plainify | replaceRE `\s+` ` ` }} manual" aria-label="Open the standalone {{ $item.title | plainify | replaceRE `\s+` ` ` }} manual">
+          <a class="td-bookshelf__print" href="{{ . }}" target="_blank" rel="noopener noreferrer" title="Open the standalone {{ $item.title | plainify | replaceRE `\s+` ` ` }} manual" aria-label="Open the standalone {{ $item.title | plainify | replaceRE `\s+` ` ` }} manual">
             <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>standalone<br>version</span>
           </a>
           {{- end }}
