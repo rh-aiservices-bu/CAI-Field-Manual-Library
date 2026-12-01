@@ -190,9 +190,15 @@ params:
   # Customize fields: text values the reader sets once on the "Customize
   # this!" page and that substitute into every `customize` shortcode token
   # across the manuals. Defaults are the shipped examples, not real values.
+  # speaker1/speaker2/event were added for the hello-world rtfm talk
+  # (content/hello-world/rtfm/, landed hello-world#c8f9428); without them
+  # customize.html's warnf would trip shell/scripts/publication-gate.sh.
   customize:
-    - { id: user, label: Your name, default: guest }
+    - { id: user, label: Your name, default: a-customer }
     - { id: cluster, label: Cluster, default: .ocp.abcd.sandbox1234.opentlc.com }
+    - { id: speaker1, label: Speaker 1, default: Erwan }
+    - { id: speaker2, label: Speaker 2, default: Roberto }
+    - { id: event, label: Event, default: Summit }
 
 # Site header navigation. oink renders .Site.Menus.main (Shell module)
 # in the navbar center zone; the entry's page supplies the icon. With all
@@ -202,11 +208,11 @@ params:
 module:
   imports:
     - path: github.com/rh-aiservices-bu/CAI-Field-Manual-Shell
-      # Pinned to Shell commit 1f1471c74947 on main; bump by editing this hash.
+      # Pinned to Shell commit 7170d4f230c2 on main; bump by editing this hash.
       # Chrome defaults (logo, offline_search, copyright, footer_center_info,
       # ui incl. docs_section) live in the Shell module's hugo.yaml and are
       # deep-merged; site values win on conflict.
-      version: 1f1471c74947
+      version: 7170d4f230c2
   hugoVersion:
     extended: true
     min: 0.168.0

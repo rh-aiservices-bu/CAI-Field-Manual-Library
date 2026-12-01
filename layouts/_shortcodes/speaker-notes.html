@@ -1,0 +1,29 @@
+{{/* TODO(Shell): promote to CAI-Field-Manual-Shell.
+     Source: CAI-Field-Manual-Hello-World @c8f9428 layouts/_shortcodes/speaker-notes.html — verbatim copy.
+     Kept in Library as a bridge for the hello-world rtfm talk
+     (content/hello-world/rtfm/*.md, landed hello-world#c8f9428);
+     Library only mounts external/manual-hello-world/content (not layouts),
+     so without this shim the aggregated build hard-fails "template for
+     shortcode speaker-notes not found". Re-diff against that source on
+     bumps; delete here once Shell ships the shortcode (slide.html already
+     lives in Shell @7170d4f230c2). */ -}}
+{{- $summary := "Speaker notes" -}}
+{{- if .IsNamedParams -}}
+  {{- with .Get "summary" }}{{ $summary = . }}{{ end -}}
+  {{- with .Get "title" }}{{ $summary = . }}{{ end -}}
+{{- else -}}
+  {{- with .Get 0 }}{{ $summary = . }}{{ end -}}
+{{- end -}}
+{{- $format := lower (.Page.Store.Get "tdOutputFormat" | default "html") -}}
+{{- if eq $format "markdown" -}}
+**{{ $summary }}:**
+
+{{ .InnerDeindent }}
+{{- else -}}
+<details style="margin-left:1.25rem;padding-left:1rem;border-left:3px solid var(--bs-border-color)">
+<summary>{{ $summary }}</summary>
+
+{{ .Inner }}
+
+</details>
+{{- end -}}
