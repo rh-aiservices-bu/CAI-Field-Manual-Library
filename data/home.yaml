@@ -9,13 +9,11 @@ hero:
     - words: [{ text: "([red.ht/caifm](https://red.ht/caifm))" }]
   lead: "The shelf for CAI's Field Manuals: An aggregation of all the Field Manuals in a single place."
 
-# Scratch: bookshelf-style nav buttons, one book per field manual. Book width
-# is banded by the manual's top-level heading count (see bookshelf.html);
-# cover color is spaced by index so books look distinct without real
-# randomness.
+# Scratch: bookshelf-style nav buttons, one book per field manual. Books are
+# uniform width (see bookshelf.html); cover color is spaced by index so books
+# look distinct without real randomness.
 bookshelf:
   # eyebrow: Pick the one for you!
-  title: All Field Manuals on a single shelf!
   items:
     - title: Hello World
       subtitle: General example

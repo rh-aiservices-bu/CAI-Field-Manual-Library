@@ -1,8 +1,8 @@
 # Repository Guidance
 
-Hugo Extended >= 0.168 + Go >= 1.27 aggregator site (theme via Hugo modules, no Node.js). README.md is the source of truth for setup and architecture.
+Hugo Extended >= 0.168 + Go >= 1.27 aggregator site (theme via Hugo modules; CI installs a Node toolchain solely for `sass-embedded`, the dartsass host). README.md is the source of truth for setup and architecture.
 
-This repo is the **CAI Field Manual Library** — the aggregated shelf that owns the landing (`data/home.yaml` bookshelf/cards/faq/cta), the `hugo.yaml` site config (including the `cascade:` book-segregation lever), and three submodule mounts. It owns **no authored content**: every page is mounted from a manual repo. It imports [`CAI-Field-Manual-Shell`](https://github.com/rh-aiservices-bu/CAI-Field-Manual-Shell) as a Hugo module for look-and-feel and rules — propose shell/chrome changes there, not here.
+This repo is the **CAI Field Manual Library** — the aggregated shelf that owns the landing (`data/home.yaml` hero/bookshelf/cta) and the `hugo.yaml` site config (including the `cascade:` book-segregation lever), plus three submodule mounts. It owns **no authored content**: every page is mounted from a manual repo. It imports [`CAI-Field-Manual-Shell`](https://github.com/rh-aiservices-bu/CAI-Field-Manual-Shell) as a Hugo module for look-and-feel and rules — propose shell/chrome changes there, not here.
 
 ## Before you push: the publication gate (mandatory)
 
@@ -37,7 +37,7 @@ Requires `public/` from the production build and reads `docs_section` from that 
 ## Content rules
 
 - Library-owned infra: `data/home.yaml` drives the landing composition, but every card URL must point into a mount. The book-segregation lever — `sidebar_expanded: true` site-wide + per-section `sidebar_root_for: self` on `target: {kind: section, path: /*}` — **do not drop** it; it is what segregates each manual's sidebar from the others — lives in `hugo.yaml`'s top-level `cascade:` and is the only aggregator-owned config that touches page rendering (the aggregator owns no `content/` at all: every page comes from a submodule mount).
-- Mounted manuals are **read-only here**: `external/manual-hello-world` → `content/hello-world`, `external/manual-3-migration` → `content/rhoai-2-25-to-3-5`, `external/manual-maas` → `content/guide`. Edit in their own repos, then bump the submodule (`git submodule update --remote external/manual-<name>` + commit). Author doctrine (`why-this-approach`, `writing-the-field-manual`, conventions/examples/write-a-manual) lives in `CAI-Field-Manual-Hello-World` under `content/hello-world/what-is-a-field-manual/` — not here.
+- Mounted manuals are **read-only here**: `external/manual-hello-world` → `content/hello-world`, `external/manual-3-migration` → `content/rhoai-2-25-to-3-5`, `external/manual-maas` → `content/maas`. Edit in their own repos, then bump the submodule (`git submodule update --remote external/manual-<name>` + commit). Author doctrine (`why-this-approach`, `writing-the-field-manual`, conventions/examples/write-a-manual) lives in `CAI-Field-Manual-Hello-World` under `content/hello-world/what-is-a-field-manual/` — not here.
 - Variant axes: five declared in this repo's `hugo.yaml` `params.variants` (`version`/`mode` Library-owned; `deploy`/`env`/`kueue` exist for the mounted Migration manual, merged verbatim from that manual repo's config). Never delete or rename an axis; never delete a variant block in any manual.
 - Customize: `user`/`cluster` declared in `params.customize` here; mounted manuals (hello-world, MaaS) use `{{< customize … >}}` tokens against them.
 - `hugo.yaml` also declares the `external/manual-hello-world/static/visualizers` mount for the hello-world Flow page's embedded visualizer.

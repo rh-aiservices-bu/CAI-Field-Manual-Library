@@ -2,8 +2,11 @@
 /resources/
 /.hugo_cache/
 /.hugo_build.lock
+/content/
 .DS_Store
 /hugo.direct.sum
 /_archive/
 /hugo.work
 /hugo.work.sum
+
+.review-shots/

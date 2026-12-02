@@ -7,11 +7,12 @@
 {{- $data := .data -}}
 {{- $id := .id -}}
 {{- $items := $data.items | default slice -}}
-<section id="{{ $id }}" class="td-landing-section td-bookshelf-section" aria-labelledby="{{ $id }}-title">
+{{- $hasTitle := or $data.eyebrow $data.title -}}
+<section id="{{ $id }}" class="td-landing-section td-bookshelf-section"{{ with $data.title }} aria-labelledby="{{ $id }}-title"{{ end }}>
   <div class="td-site-container">
-    {{- with $data.eyebrow }}
+    {{- if $hasTitle }}
     <header class="td-landing-section__head">
-      <p class="td-landing-section__eyebrow"><span>{{ . }}</span><i aria-hidden="true"></i></p>
+      {{- with $data.eyebrow }}<p class="td-landing-section__eyebrow"><span>{{ . }}</span><i aria-hidden="true"></i></p>{{ end }}
       {{- with $data.title }}<h2 id="{{ $id }}-title">{{ . }}</h2>{{ end }}
     </header>
     {{- end }}

@@ -12,9 +12,9 @@ Built with [Hugo](https://gohugo.io/) and the [OINK](https://oink.pgsty.com/) th
 
 - [Hello World](https://rh-aiservices-bu.github.io/CAI-Field-Manual-Library/hello-world/) — the blank field-manual skeleton with six bundles.
 - [RHOAI 2.25 → 3.5 migration](https://rh-aiservices-bu.github.io/CAI-Field-Manual-Library/rhoai-2-25-to-3-5/) — in-place OpenShift AI 2.25.10+ to 3.5, one page per phase.
-- [MaaS](https://rh-aiservices-bu.github.io/CAI-Field-Manual-Library/guide/) — model-as-a-service field manual.
+- [MaaS](https://rh-aiservices-bu.github.io/CAI-Field-Manual-Library/maas/) — model-as-a-service field manual.
 
-Each book is reachable via the **bookshelf** landing section (book width banded by top-level heading count), the landing cards, and its own sidebar.
+Each book is reachable via the **bookshelf** landing section (uniform book width), and its own sidebar.
 
 - The **variant selector** at the top of every manual page exposes five axes: *RHAIE version* (3.4 / 3.5 / 3.6), *Ops mode* (GitOps / Manual / Scripted), *Deployment type* (GitOps-managed / Not GitOps-managed), *Cluster network* (Connected / Disconnected), *Kueue end state* (Removed / Unmanaged) — each with *Show all*. A status line beneath the pills restates the current view as a sentence (e.g. *Showing RHAIE 3.6, GitOps steps — reading as guest on api.ocp.abcd.sandbox1234.opentlc.com*); choices persist in `localStorage` across pages, visits, and tabs.
 - **Customize** fields (your name, cluster) substitute into every `customize` token across the manuals via the *Customize this!* flow.
@@ -26,14 +26,14 @@ Each book is reachable via the **bookshelf** landing section (book width banded 
 - Per-page markdown via the page action menu: *Copy markdown*, *View markdown*, *Open in Claude / ChatGPT*, *Open Gemini*.
 - **Command palette** (navbar search or `/`): type `agent` and choose **"Feed it to my AI Agent"** — a copy-ready prompt for Claude Code or Codex that clones the repo, reads the README and code, reports capabilities, and asks what to do next.
 - Whole site as [`llms.txt`](https://rh-aiservices-bu.github.io/CAI-Field-Manual-Library/llms.txt).
-- Per-manual flattened bundles as `llms-full.txt` under `rhoai-2-25-to-3-5/`.
+- Per-manual flattened bundles as `llms-full.txt` under each book (`hello-world/`, `rhoai-2-25-to-3-5/`, `maas/`).
 - The markdown, `llms.txt`, and print outputs carry every display option labeled and every customize token as its shipped default — only the interactive HTML filters content or substitutes values.
 
 ## Where things live
 
-- `hugo.yaml` — site identity (`title`, `baseURL`, `github_repo`), the top-level `cascade:` book-segregation lever (`sidebar_expanded: true` site-wide + `sidebar_root_for: self` on every top-level section `path: /*`), the five variant axes + two customize fields (`user`, `cluster`), and the three submodule mounts (`hello-world`, `rhoai-2-25-to-3-5`, `guide`). Chrome defaults (`logo`, `offline_search`, `copyright`, `footer_center_info`, `ui` incl. `docs_section`) live in the Shell module's `hugo.yaml` and are deep-merged; site values win on conflict.
+- `hugo.yaml` — site identity (`title`, `baseURL`, `github_repo`), the top-level `cascade:` book-segregation lever (`sidebar_expanded: true` site-wide + `sidebar_root_for: self` on every top-level section `path: /*`), the five variant axes + the customize fields (`user`, `cluster`, `speaker1`, `speaker2`, `event`), and the three submodule mounts (`hello-world`, `rhoai-2-25-to-3-5`, `maas`). Chrome defaults (`logo`, `offline_search`, `copyright`, `footer_center_info`, `ui` incl. `docs_section`) live in the Shell module's `hugo.yaml` and are deep-merged; site values win on conflict.
 - `content/` — intentionally absent. The aggregator owns no pages; every page is mounted from a manual repo via `hugo.yaml:module.mounts`. The book-segregation lever (`sidebar_expanded: true` + `sidebar_root_for: self` on every top-level section `path: /*`) lives in `hugo.yaml`'s top-level `cascade:`, not in a `content/_index.md`.
-- `data/home.yaml` — landing page composition: `hero`, `bookshelf` (three books, URLs `hello-world/`, `rhoai-2-25-to-3-5/`, `guide/`), `timeline`, `cards`, `faq`, `cta`. Every card URL must point into a mount; doctrine links (definition, conventions, walkthrough) point into `hello-world/what-is-a-field-manual/`.
+- `data/home.yaml` — landing page composition: `hero`, `bookshelf` (four items, URLs `hello-world/`, `rhoai-2-25-to-3-5/`, `inference/` (placeholder, no backing content — 404 until that manual exists), `maas/`), `cta`. The bookshelf section renders no heading; `data/home.yaml` sets no `title:` or `eyebrow:`. The `cards`, `timeline`, and `faq` blocks are defined but not in `sections:`, so they do not render. Every other bookshelf/card URL must point into a mount.
 - `external/` — three git submodules, each a manual repo (read-only here; edit in their own repos): `manual-hello-world` → `CAI-Field-Manual-Hello-World`, `manual-3-migration` → `CAI-Field-Manual-Migration-2-3`, `manual-maas` → `CAI-Field-Manual-MaaS`.
 - `layouts/_partials/landing/sections/bookshelf.html` + `static/css/bookshelf.css` — the only chrome that stays Library-owned (the bookshelf landing section). `layouts/_partials/hooks/head-end.html` is Shell's copy plus the bookshelf `<link>` (tagged `TODO(Shell)`).
 - Layouts, assets, static, and scripts otherwise: live in the Shell module (`CAI-Field-Manual-Shell`). See that repo's README for what it exports.
@@ -44,7 +44,7 @@ Prerequisites:
 
 - Hugo Extended ≥ 0.168 (`hugo version`)
 - Go ≥ 1.27
-- **Dart Sass on PATH** (`sass --version` must print Dart Sass; `brew install sass/sass/sass` or `npm i -g sass`) — the Shell module's SCSS pipeline uses `transpiler: dartsass`; builds fail before the gate's WARN filter without it.
+- **Dart Sass embedded host on PATH** — CI installs `sass-embedded` (`npm install -g sass-embedded`); locally use `brew install sass/sass/sass` (or `npm i -g sass-embedded`). The Shell module's SCSS pipeline uses `transpiler: dartsass`; plain `npm i -g sass` is the wrong package.
 
 ```sh
 git clone --recurse-submodules https://github.com/rh-aiservices-bu/CAI-Field-Manual-Library.git
