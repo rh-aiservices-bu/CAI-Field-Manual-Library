@@ -56,7 +56,7 @@ With a path in `baseURL` (`https://rh-aiservices-bu.github.io/CAI-Field-Manual-L
 
 ### Updating the manuals
 
-Manual pins move automatically via the hourly [`hourly-publish.yaml`](.github/workflows/hourly-publish.yaml) workflow, which refreshes the pins, gates the aggregated build, and only then commits the pins and deploys; a failing gate leaves main and the live site untouched and emails the workflow creator. If a deploy ever fails after pins were pushed, re-run via `gh workflow run hourly-publish.yaml` (dispatch gates and deploys even without pin changes). To pin manually:
+Manual pins move automatically via the hourly [`hourly-publish.yaml`](.github/workflows/hourly-publish.yaml) workflow, which refreshes everything to latest — the manual submodules and the Shell module pin (`hugo.yaml` `version:` + `go.mod`/`go.sum`) — gates the aggregated build, and only then commits and deploys; a failing gate leaves main and the live site untouched. On any failure the workflow opens or comments on an `hourly-publish failing` issue with the run URL and closes it again on the next fully successful run (a cancelled run leaves the issue untouched). If a deploy ever fails after pins were pushed, re-run via `gh workflow run hourly-publish.yaml` (dispatch gates and deploys even without pin changes). To pin manually:
 
 ```sh
 git submodule update --remote external/manual-hello-world  # or manual-3-migration, manual-maas
@@ -67,13 +67,13 @@ Submodule repos own their content — never edit mounted content in this repo.
 
 ### Updating the shell
 
-Edit the Shell import's `version:` hash in `hugo.yaml` to the new commit (e.g. `git ls-remote https://github.com/rh-aiservices-bu/CAI-Field-Manual-Shell main | cut -c1-12`), then re-run the gate:
+The hourly pipeline does this automatically: it resolves Shell `main` HEAD and bumps `hugo.yaml` + `go.mod` + `go.sum` alongside the manual submodules, gates, and deploys. By hand: edit the Shell import's `version:` hash in `hugo.yaml` to the new commit (e.g. `git ls-remote https://github.com/rh-aiservices-bu/CAI-Field-Manual-Shell main | cut -c1-12`), keep `go.mod`/`go.sum` in sync with `go get`, then re-run the gate:
 
 ```sh
-go get github.com/rh-aiservices-bu/CAI-Field-Manual-Shell@<hash> && go mod tidy
+go get github.com/rh-aiservices-bu/CAI-Field-Manual-Shell@<full-sha>
 ```
 
-Hugo resolves the pinned commit directly, so the build passes even with stale `go.mod`/`go.sum`; the `go get` keeps them in sync. Don't use `hugo mod get` / `hugo mod tidy` — they rewrite the pin to Shell `main`.
+Hugo resolves the pinned commit directly, so the build passes even with stale `go.mod`/`go.sum`; the `go get` keeps them in sync. Do NOT run `go mod tidy` — this module has no Go packages, so tidy empties `go.mod` and Hugo then resolves `oink@upgrade`, which can demand a newer Go than CI has. Don't use `hugo mod get` / `hugo mod tidy` — they rewrite the pin to Shell `main`.
 
 To verify a Shell working-tree change locally (before it is pushed), add a workspace replacement — create `hugo.work` in this repo root containing:
 

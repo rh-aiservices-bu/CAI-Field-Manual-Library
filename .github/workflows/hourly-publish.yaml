@@ -213,7 +213,13 @@ jobs:
           failed=false
           [ "$HOURLY_RESULT" = "failure" ] && failed=true
           [ "$DEPLOY_RESULT" = "failure" ] && failed=true
+          # A cancelled run is neither success nor failure: leave any open
+          # issue untouched (closing it would claim a false recovery).
+          case "$HOURLY_RESULT:$DEPLOY_RESULT" in
+            *cancelled*) echo "run cancelled; leaving issue state untouched"; exit 0;;
+          esac
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
+
           if [ "$failed" = true ]; then
             body="$(printf 'Hourly publish failed for %s (event: %s).\n\n- hourly job: %s\n- deploy job: %s\n\nRun: %s' "$GITHUB_REPOSITORY" "$GITHUB_EVENT_NAME" "$HOURLY_RESULT" "$DEPLOY_RESULT" "$RUN_URL")"
             if [ -n "$existing" ]; then

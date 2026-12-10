@@ -60,13 +60,13 @@ Sanctioned free-to-edit here: `hugo.yaml` (site identity, variants, customize, m
 
 ## Updating the shell
 
-Edit the Shell import's `version:` hash in `hugo.yaml` to the new commit (e.g. `git ls-remote https://github.com/rh-aiservices-bu/CAI-Field-Manual-Shell main | cut -c1-12`). `version:` accepts semver, branch names, or commit hashes (Hugo >= 0.150) — a commit hash is deliberate, commit-precise, no Shell tagging. Hugo resolves the pinned commit directly, so the build passes even with stale `go.mod`/`go.sum`; to keep them in sync after a bump run `go get github.com/rh-aiservices-bu/CAI-Field-Manual-Shell@<hash> && go mod tidy` (don't use `hugo mod get` — it rewrites `version:` to Shell `main`). Re-run the publication gate.
+Edit the Shell import's `version:` hash in `hugo.yaml` to the new commit (e.g. `git ls-remote https://github.com/rh-aiservices-bu/CAI-Field-Manual-Shell main | cut -c1-12`), keep `go.mod`/`go.sum` in sync with `go get github.com/rh-aiservices-bu/CAI-Field-Manual-Shell@<full-sha>` — do NOT run `go mod tidy` (this module has no Go packages; tidy empties `go.mod` and Hugo then resolves `oink@upgrade`, which can demand a newer Go than CI has) — then re-run the publication gate. The hourly pipeline does this automatically: it resolves Shell `main` HEAD and bumps `hugo.yaml` + `go.mod` + `go.sum` alongside the manual submodules.
 
 For testing unpushed Shell work, use a `hugo.work` workspace replacement (see README.md); `hugo.work` is gitignored, never commit it.
 
 ## Updating the manuals
 
-Pins move automatically via the hourly [`hourly-publish.yaml`](.github/workflows/hourly-publish.yaml) workflow, which refreshes the pins, gates the aggregated build, and only then commits the pins and deploys; a failing gate leaves main and the live site untouched and emails the workflow creator. If a deploy ever fails after pins were pushed, re-run via `gh workflow run hourly-publish.yaml`. To pin manually:
+Pins move automatically via the hourly [`hourly-publish.yaml`](.github/workflows/hourly-publish.yaml) workflow, which refreshes everything to latest — the manual submodules and the Shell module pin (`hugo.yaml` `version:` + `go.mod`/`go.sum`) — gates the aggregated build, and only then commits and deploys; a failing gate leaves main and the live site untouched. On any failure the workflow opens or comments on an `hourly-publish failing` issue with the run URL and closes it again on the next fully successful run (a cancelled run leaves the issue untouched). If a deploy ever fails after pins were pushed, re-run via `gh workflow run hourly-publish.yaml`. To pin manually:
 
 ```sh
 git submodule update --remote external/manual-hello-world
