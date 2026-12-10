@@ -55,9 +55,8 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      # Go is needed by the refresh step itself (`go get`/`go mod tidy` to
-      # re-resolve the Shell pseudo-version) — install it unconditionally,
-      # before the refresh runs.
+      # Go is needed by the refresh step itself (`go get` to re-resolve the
+      # Shell pseudo-version) — install it unconditionally, before it runs.
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
@@ -72,9 +71,11 @@ jobs:
           git submodule update --remote --merge
 
           # Shell pin: hugo.yaml `version:` is the source of truth, kept in
-          # sync with go.mod/go.sum. Bump all three to Shell main HEAD. The
-          # publication gate below is the judge: a Shell bump that breaks the
-          # build fails this run and main keeps the previous pin.
+          # sync with go.mod/go.sum. Bump all three to Shell main HEAD. Do
+          # NOT run `go mod tidy`: this module has no Go packages, so tidy
+          # empties go.mod, and Hugo then resolves oink@upgrade (v1.9.0,
+          # needs go >= 1.27.4) and the gate dies. `go get` alone preserves
+          # the oink pin. The gate is the judge for bad bumps.
           old_pin=$(awk '/CAI-Field-Manual-Shell/{f=1} f && /^ *version:/{sub(/^ *version: */,""); print; exit}' hugo.yaml)
           new_full=$(git ls-remote https://github.com/rh-aiservices-bu/CAI-Field-Manual-Shell refs/heads/main | cut -f1)
           if [ -z "$new_full" ]; then
@@ -87,7 +88,6 @@ jobs:
             sed -i -E "/CAI-Field-Manual-Shell/,/version:/ s/^( *version: )[0-9a-f]+/\\1${new_short}/" hugo.yaml
             sed -i -E "s/(Pinned to Shell commit )[0-9a-f]+/\\1${new_short}/" hugo.yaml
             go get "github.com/rh-aiservices-bu/CAI-Field-Manual-Shell@${new_full}"
-            go mod tidy
           else
             echo "Shell already at latest main ($old_pin)"
           fi
@@ -213,14 +213,15 @@ jobs:
           failed=false
           [ "$HOURLY_RESULT" = "failure" ] && failed=true
           [ "$DEPLOY_RESULT" = "failure" ] && failed=true
-          existing=$(gh issue list --state open --limit 100 --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
           if [ "$failed" = true ]; then
             body="$(printf 'Hourly publish failed for %s (event: %s).\n\n- hourly job: %s\n- deploy job: %s\n\nRun: %s' "$GITHUB_REPOSITORY" "$GITHUB_EVENT_NAME" "$HOURLY_RESULT" "$DEPLOY_RESULT" "$RUN_URL")"
             if [ -n "$existing" ]; then
-              gh issue comment "$existing" --body "$body"
+              gh issue comment --repo "$GITHUB_REPOSITORY" "$existing" --body "$body"
             else
-              gh issue create --title "$title" --body "$body"
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
             fi
           elif [ -n "$existing" ]; then
-            gh issue close "$existing" --comment "Recovered: $RUN_URL completed without failure."
+            gh issue close --repo "$GITHUB_REPOSITORY" "$existing" --comment "Recovered: $RUN_URL completed without failure."
           fi
+
