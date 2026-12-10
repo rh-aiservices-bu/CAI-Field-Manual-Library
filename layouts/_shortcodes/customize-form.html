@@ -1,0 +1,53 @@
+{{- /* Library override of Shell's customize-form.html (Shell ee1659ad7615).
+     Deliberate delta: the variant axis rows come from the page-scoped
+     params.variants (partial shell/page-variants.html) so the "Customize this!"
+     form lists only the current book's axes (hello-world book: RHAIE Version
+     + Ops Mode); customize text fields stay site-wide. Non-HTML outputs
+     (markdown/print) also list only the page's axes — intended.
+     TODO(Shell): same ask as the selector override; delete this override on
+     the Shell bump that carries it. */ -}}
+{{- $variants := partial "shell/page-variants.html" $.Page -}}
+{{- $fields := site.Params.customize -}}
+{{- $format := lower ($.Page.Store.Get "tdOutputFormat" | default "html") -}}
+{{- if and (not $variants) (not $fields) -}}
+  {{- warnf "shortcode %q: neither params.variants nor params.customize is configured at %s" .Name .Position -}}
+{{- else if ne $format "html" -}}
+{{- /* Non-HTML outputs: list the fields and current defaults as text. */ -}}
+Choices this prototype remembers (set them on the Customize page; the HTML
+substitutes them everywhere). A variant block may list several options:
+
+{{- range $variants }}
+{{- $axisCfg := . }}
+{{- $axisName := .label | default .id }}
+{{- $defaultLabel := .default }}
+{{- range .options }}{{ if eq (printf "%v" .id) (printf "%v" $axisCfg.default) }}{{ $defaultLabel = .label }}{{ end }}{{ end }}
+- {{ $axisName }}: {{ range $i, $o := .options }}{{ if $i }}, {{ end }}{{ $o.label }}{{ end }} (default: {{ printf "%v" $defaultLabel }})
+{{- end }}
+{{- range $fields }}
+- {{ .label | default .id }}: text (default: {{ .default }})
+{{- end }}
+{{- else -}}
+<form class="td-customize-form d-print-none" data-td-customize-form>
+  {{- range $variants }}
+  {{- $axis := printf "%v" (.id | default "") }}
+  {{- if $axis }}
+  <div class="td-customize-form__row">
+    <span class="td-customize-form__label">{{ .label | default $axis }}</span>
+    <div class="td-customize-form__control" role="group" data-td-variant-options="{{ $axis }}" aria-label="{{ .label | default $axis }}">
+      {{- range .options }}
+      <button type="button" class="td-variant-option" data-td-variant-value="{{ .id }}" title="{{ .label }}">{{ .label }}</button>
+      {{- end }}
+    </div>
+  </div>
+  {{- end }}
+  {{- end }}
+  {{- range $fields }}
+  <div class="td-customize-form__row">
+    <label class="td-customize-form__label" for="td-customize-{{ .id }}">{{ .label | default .id }}</label>
+    <input class="td-customize-form__input" type="text" id="td-customize-{{ .id }}"
+           data-td-customize-input="{{ .id }}" value="{{ .default }}"
+           autocomplete="off" spellcheck="false">
+  </div>
+  {{- end }}
+</form>
+{{- end -}}

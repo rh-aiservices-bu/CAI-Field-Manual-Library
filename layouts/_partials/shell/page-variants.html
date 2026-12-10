@@ -1,0 +1,7 @@
+{{- /* Per-book variant axes for this page: page-scoped params.variants set by
+     the cascade entries in hugo.yaml (one entry per book). Empty slice when the
+     page belongs to no book (e.g. home). Single source for the selector, the
+     Customize form, and the head-end pre-paint hook. */ -}}
+{{- $v := .Params.variants | default slice -}}
+{{- if reflect.IsSlice $v -}}{{ return $v }}{{- end -}}
+{{- return slice -}}

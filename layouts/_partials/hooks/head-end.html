@@ -17,8 +17,16 @@
     against the configured option ids instead of trusting storage. It also
     carries the per-axis status phrases (status.specific/status.neutral,
     {value} = the option label); an axis without them falls back to the
-    axis label ("every <axis label>" for neutrals). */ -}}
-{{- $variants := site.Params.variants -}}
+    axis label ("every <axis label>" for neutrals).
+
+    $variants sources from the page-scoped params.variants (cascade per
+    book, hugo.yaml) via the shell/page-variants.html partial — not from
+    the old site-wide variants list, which no longer exists. This file intentionally
+    diverges from Shell beyond the bookshelf link: on Shell module bumps,
+    re-diff the variant-config/style/script section against Shell's copy;
+    the $variants line and the missing cross-book storage sweep are the
+    deliberate Library deltas. */ -}}
+{{- $variants := partial "shell/page-variants.html" . -}}
 {{- if reflect.IsSlice $variants -}}
 {{- /* Validate the config once per build, not once per page. */ -}}
 {{- if not (site.Store.Get "tdVariantsChecked") -}}
@@ -85,16 +93,6 @@
       }
       root.setAttribute('data-td-variant-' + axis, value);
     });
-    // Sweep keys whose axis no longer exists (an axis was renamed or
-    // removed; older builds could also write a display label as the axis).
-    // Without this they accumulate forever and no control can ever clear them.
-    try {
-      Object.keys(localStorage).forEach(function (key) {
-        if (key.indexOf('td-variant:v1:') !== 0) return;
-        if (blob[key.slice('td-variant:v1:'.length)]) return;
-        localStorage.removeItem(key);
-      });
-    } catch (_) {}
     // Customize fields: pre-paint the stored value as an <html> attribute;
     // the token runtime reads it before first paint, so tokens never flash
     // the default.
@@ -120,8 +118,10 @@
 <link rel="stylesheet" href="{{ $agentSetupCss.RelPermalink }}"{{ with $agentSetupCss.Data.Integrity }} integrity="{{ . }}" crossorigin="anonymous"{{ end }}>
 {{- /* Library scratch: bookshelf landing-page nav styles
      (static/css/bookshelf.css). Kept in Library: the bookshelf is a
-     Library-only landing section; everything else in this file is
-     Shell's copy verbatim — re-diff against Shell on module bumps.
-     TODO(Shell): a generic landing-section hook would let this
-     override be deleted. */ -}}
+     Library-only landing section. Re-diff this file against Shell on
+     module bumps; the Library deltas are the $variants line + the
+     missing cross-book storage sweep (see the header comment) plus
+     this bookshelf <link>.
+     TODO(Shell): a generic landing-section hook would let the
+     bookshelf link be deleted. */ -}}
 <link rel="stylesheet" href="{{ "css/bookshelf.css" | relLangURL }}">
