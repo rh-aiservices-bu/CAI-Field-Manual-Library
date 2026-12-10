@@ -1,10 +1,12 @@
 title: CAI Field Manual
 cascade:
-  # Every branch of the tree renders expanded on every page: both sidebar tree
-  # walkers honor sidebar_expanded as a per-section force-expand, and Home's
-  # cascade sets it for the whole site. Without it the walkers render each
-  # page's tree with only the active path open.
-  - sidebar_expanded: true
+  # Stock oink left-nav folding: only the active path renders open; chevron
+  # folds are in-memory and reset on navigation. The mounted manuals dropped
+  # their own `sidebar_expanded: true` on 2026-12-09 (hello-world 52367bb,
+  # MaaS 83ebcc1) after Shell reverted sidebar fold persistence (ee1659a);
+  # the aggregator matches. `sidebar_root_for: self` below is what actually
+  # segregates each manual's sidebar.
+
   # Every top-level section (kind: section, path: /*, i.e. one path segment
   # below Home) becomes its own sidebar root. This is what segregates each
   # manual's sidebar from the others ("book" behavior) — scoped at the
