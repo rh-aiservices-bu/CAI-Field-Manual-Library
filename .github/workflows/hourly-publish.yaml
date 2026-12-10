@@ -221,11 +221,11 @@ jobs:
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
 
           if [ "$failed" = true ]; then
-            body="$(printf 'Hourly publish failed for %s (event: %s).\n\n- hourly job: %s\n- deploy job: %s\n\nRun: %s' "$GITHUB_REPOSITORY" "$GITHUB_EVENT_NAME" "$HOURLY_RESULT" "$DEPLOY_RESULT" "$RUN_URL")"
+            body="$(printf '@erwangranger — hourly publish failed for %s (event: %s).\n\n- hourly job: %s\n- deploy job: %s\n\nRun: %s' "$GITHUB_REPOSITORY" "$GITHUB_EVENT_NAME" "$HOURLY_RESULT" "$DEPLOY_RESULT" "$RUN_URL")"
             if [ -n "$existing" ]; then
               gh issue comment --repo "$GITHUB_REPOSITORY" "$existing" --body "$body"
             else
-              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" --assignee erwangranger
             fi
           elif [ -n "$existing" ]; then
             gh issue close --repo "$GITHUB_REPOSITORY" "$existing" --comment "Recovered: $RUN_URL completed without failure."
