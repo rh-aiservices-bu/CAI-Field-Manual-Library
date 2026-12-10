@@ -1,17 +1,23 @@
 name: Hourly publish
 
-# Hourly pipeline: if any manual submodule (the books under external/) has new
-# commits on its default branch, rebuild the aggregated site from all the
-# latest pins, run the publication gate, and only then commit the new pins to
-# main and deploy to GitHub Pages.
+# Hourly pipeline: refresh everything to the latest published versions, then
+# rebuild the aggregated site, run the publication gate, commit the bumps to
+# main, and deploy to GitHub Pages. Covers: sub-manual submodule pins under
+# external/ and the Shell module pin (hugo.yaml `version:` + go.mod/go.sum).
 #
 # Replaces refresh-submodules.yaml, whose GITHUB_TOKEN push never triggered
 # github-pages.yaml (GitHub anti-recursion) and whose pin commits landed
 # without a gate. Here the gate runs BEFORE any pin lands: gate failure fails
-# this run (failure email goes to the workflow creator), main stays on
-# last-good pins, the site keeps serving the last good build.
-# workflow_dispatch is the manual lever: full gate + deploy even with no pin
-# changes (use it to re-publish after a failed deploy).
+# this run, main stays on last-good pins, the site keeps serving the last
+# good build.
+#
+# Failure notification: the `warn` job below opens or comments on a GitHub
+# issue titled "hourly-publish failing" and closes it again on the next fully
+# successful run — the failure email from GitHub only reaches the workflow
+# creator.
+#
+# workflow_dispatch is the manual lever: full refresh + gate + deploy even
+# with no pin changes (use it to re-publish after a failed deploy).
 
 on:
   schedule:
@@ -19,9 +25,10 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: write # commit + push refreshed submodule pins
+  contents: write # commit + push refreshed pins
   pages: write
   id-token: write
+  issues: write # warn job: open/comment/close the failure issue
 
 concurrency:
   group: github-pages # shared with github-pages.yaml so deploys serialize
@@ -36,10 +43,11 @@ env:
 
 jobs:
   hourly:
-    name: Detect pin changes, gate, commit pins
+    name: Refresh pins, gate, commit
     runs-on: ubuntu-latest
     outputs:
       published: ${{ steps.publish-pins.outputs.published }}
+      changed: ${{ steps.pins.outputs.changed }}
     steps:
       - name: Check out aggregator with manual submodules
         uses: actions/checkout@v7
@@ -47,15 +55,48 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Detect submodule changes
+      # Go is needed by the refresh step itself (`go get`/`go mod tidy` to
+      # re-resolve the Shell pseudo-version) — install it unconditionally,
+      # before the refresh runs.
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          check-latest: true
+          cache-dependency-path: go.sum
+
+      - name: Refresh everything to latest (manuals + Shell)
         id: pins
         run: |
+          set -euo pipefail
           git submodule update --remote --merge
-          if git diff --quiet -- external; then
-            echo "No manual repo has new commits."
+
+          # Shell pin: hugo.yaml `version:` is the source of truth, kept in
+          # sync with go.mod/go.sum. Bump all three to Shell main HEAD. The
+          # publication gate below is the judge: a Shell bump that breaks the
+          # build fails this run and main keeps the previous pin.
+          old_pin=$(awk '/CAI-Field-Manual-Shell/{f=1} f && /^ *version:/{sub(/^ *version: */,""); print; exit}' hugo.yaml)
+          new_full=$(git ls-remote https://github.com/rh-aiservices-bu/CAI-Field-Manual-Shell refs/heads/main | cut -f1)
+          if [ -z "$new_full" ]; then
+            echo "could not resolve Shell main HEAD" >&2
+            exit 1
+          fi
+          new_short=$(printf '%s' "$new_full" | cut -c1-12)
+          if [ "$old_pin" != "$new_short" ] && [ "$old_pin" != "$new_full" ]; then
+            echo "Bumping Shell $old_pin -> $new_short"
+            sed -i -E "/CAI-Field-Manual-Shell/,/version:/ s/^( *version: )[0-9a-f]+/\\1${new_short}/" hugo.yaml
+            sed -i -E "s/(Pinned to Shell commit )[0-9a-f]+/\\1${new_short}/" hugo.yaml
+            go get "github.com/rh-aiservices-bu/CAI-Field-Manual-Shell@${new_full}"
+            go mod tidy
+          else
+            echo "Shell already at latest main ($old_pin)"
+          fi
+
+          if git diff --quiet -- external hugo.yaml go.mod go.sum; then
+            echo "Everything already at latest."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
-            git diff --stat -- external
+            git diff --stat -- external hugo.yaml go.mod go.sum
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -64,8 +105,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: rh-aiservices-bu/CAI-Field-Manual-Shell
-          # Shell main with full history; the pin itself is applied in the next
-          # step, parsed from hugo.yaml (single source of truth).
+          # Shell main with full history; the pin itself is applied in the
+          # next step, parsed from hugo.yaml (single source of truth).
           ref: main
           fetch-depth: 0
           path: shell
@@ -76,14 +117,6 @@ jobs:
           shell_ref=$(awk '/CAI-Field-Manual-Shell/{f=1} f && /^ *version:/{sub(/^ *version: */,""); print; exit}' hugo.yaml)
           git -C shell checkout --quiet --detach "$shell_ref"
           echo "Shell module at $(git -C shell rev-parse HEAD)"
-
-      - name: Set up Go
-        if: steps.pins.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
-        uses: actions/setup-go@v7
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          check-latest: true
-          cache-dependency-path: go.sum
 
       - name: Configure GitHub Pages
         if: steps.pins.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
@@ -120,9 +153,9 @@ jobs:
         if: steps.pins.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: shell/scripts/publication-gate.sh --baseURL "${{ steps.pages.outputs.base_url }}/"
 
-      # Runs only after the gate passed. On schedule: publish pins only if main
-      # didn't move while building. On dispatch: always deploys; commits pins
-      # only if there are any.
+      # Runs only after the gate passed. On schedule: publish pins only if
+      # main didn't move while building. On dispatch: always deploys; commits
+      # pins only if there are any.
       - name: Publish refreshed pins
         id: publish-pins
         if: steps.pins.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
@@ -132,11 +165,11 @@ jobs:
             echo "main moved while building; skipping publish (retried next hour)"
             exit 0
           fi
-          if ! git diff --quiet -- external; then
+          if ! git diff --quiet -- external hugo.yaml go.mod go.sum; then
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add external
-            git commit -m "chore: refresh manual submodules to latest"
+            git add external hugo.yaml go.mod go.sum
+            git commit -m "chore: refresh manual submodules and Shell to latest"
             git push
           fi
           echo "published=true" >> "$GITHUB_OUTPUT"
@@ -159,3 +192,35 @@ jobs:
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v5
+
+  warn:
+    name: Warn on failure / close on recovery
+    if: always()
+    needs: [hourly, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      HOURLY_RESULT: ${{ needs.hourly.result }}
+      DEPLOY_RESULT: ${{ needs.deploy.result }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open/comment the failure issue, or close it on recovery
+        run: |
+          set -euo pipefail
+          title="hourly-publish failing"
+          failed=false
+          [ "$HOURLY_RESULT" = "failure" ] && failed=true
+          [ "$DEPLOY_RESULT" = "failure" ] && failed=true
+          existing=$(gh issue list --state open --limit 100 --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
+          if [ "$failed" = true ]; then
+            body="$(printf 'Hourly publish failed for %s (event: %s).\n\n- hourly job: %s\n- deploy job: %s\n\nRun: %s' "$GITHUB_REPOSITORY" "$GITHUB_EVENT_NAME" "$HOURLY_RESULT" "$DEPLOY_RESULT" "$RUN_URL")"
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body "$body"
+            else
+              gh issue create --title "$title" --body "$body"
+            fi
+          elif [ -n "$existing" ]; then
+            gh issue close "$existing" --comment "Recovered: $RUN_URL completed without failure."
+          fi
