@@ -76,7 +76,7 @@ jobs:
           extended: true
 
       - name: Install Dart Sass
-        run: npm install -g sass-embedded
+        run: npm install -g sass-embedded@1.109.0
 
       - name: Record build tool versions
         run: |
