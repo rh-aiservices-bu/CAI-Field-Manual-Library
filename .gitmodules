@@ -8,3 +8,6 @@
 [submodule "external/manual-hello-world"]
 	path = external/manual-hello-world
 	url = https://github.com/rh-aiservices-bu/CAI-Field-Manual-Hello-World.git
+[submodule "external/manual-inference"]
+	path = external/manual-inference
+	url = https://github.com/rh-aiservices-bu/CAI-Field-Manual-Inference.git

@@ -26,8 +26,9 @@ bookshelf:
       standalone_url: https://rh-aiservices-bu.github.io/CAI-Field-Manual-Migration-2-3/
       icon: fa-solid fa-route
     - title: Inference
-      subtitle: (coming soon)
-      url: inference/
+      subtitle: Work in Progress
+      url: inference-field-manual/
+      standalone_url: https://rh-aiservices-bu.github.io/CAI-Field-Manual-Inference/
       icon: fa-solid fa-cloud
     - title: MaaS
       subtitle: Models-as-a-Service
@@ -49,6 +50,10 @@ cards:
       desc: "Migrate Red Hat OpenShift AI 2.25.10 (or later 2.25.z) in place to 3.5 — in the order you do the work, with every step verified and every known break documented where you hit it."
       icon: fa-solid fa-route
       url: rhoai-2-25-to-3-5/
+    - title: Inference Field Manual
+      desc: "Deploying, tuning and troubleshooting model inference with Red Hat OpenShift AI (RHOAI) and Red Hat AI Inference (RHAII). From CAI-Field-Manual-Inference via git submodule. Work in progress."
+      icon: fa-solid fa-cloud
+      url: inference-field-manual/
     - title: MaaS
       desc: "MaaS guide: Kustomize manifests with status gates and automation for Models-as-a-Service on OpenShift. From CAI-Field-Manual-MaaS via git submodule."
       icon: fa-solid fa-cloud

@@ -54,6 +54,34 @@ cascade:
             - { id: manual, label: Manual }
             - { id: scripted, label: Scripted }
   - target:
+      path: '{/inference-field-manual,/inference-field-manual/**}'
+    params:
+      variants:
+        - id: version
+          label: RHAIE Version
+          default: '3.6'
+          neutral: all
+          status:
+            specific: 'RHAIE {value}'
+            neutral: all versions
+          options:
+            - { id: all, label: Show all }
+            - { id: '3.4', label: '3.4' }
+            - { id: '3.5', label: '3.5' }
+            - { id: '3.6', label: '3.6' }
+        - id: mode
+          label: Ops Mode
+          default: all
+          neutral: all
+          status:
+            specific: '{value} steps'
+            neutral: every ops mode
+          options:
+            - { id: all, label: Show all }
+            - { id: gitops, label: GitOps }
+            - { id: manual, label: Manual }
+            - { id: scripted, label: Scripted }
+  - target:
       path: '{/rhoai-2-25-to-3-5,/rhoai-2-25-to-3-5/**}'
     params:
       variants:
@@ -167,7 +195,7 @@ params:
   # Consumed by the Library override layouts/_partials/shell/root-menu-roots.html (TODO(Shell)):
   # front-matter weight cannot be overridden via cascade, so ByWeight would invert the order.
   # Keep in sync with any future books; promote to Shell once upstream ships a param-driven ordering.
-  book_order: [hello-world, rhoai-2-25-to-3-5, maas]
+  book_order: [hello-world, rhoai-2-25-to-3-5, inference-field-manual, maas]
 
   # Red Hat CAI Team lockup (fedora + divider + wordmark); sized for the
   # 4.3:1 aspect in the Shell module's assets/scss/_styles_project.scss. Ink follows the site
@@ -267,6 +295,10 @@ module:
     # mounted as-is, unmodified.
     - source: external/manual-3-migration/content/rhoai-2-25-to-3-5
       target: content/rhoai-2-25-to-3-5
+    - source: external/manual-inference/content/inference-field-manual
+      target: content/inference-field-manual
+    - source: external/manual-inference/static/visualizers
+      target: static/visualizers
     - source: external/manual-maas/content/maas
       target: content/maas
     - source: external/manual-maas/static/visualizers
