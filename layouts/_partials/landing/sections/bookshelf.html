@@ -3,7 +3,10 @@
      manual. Width is uniform (fixed 195px) for visual rhythm; all books
      sit evenly on the shelf. Cover hue is spaced by the golden angle per
      item index, so colors stay distinct without needing real randomness
-     (and without a hydration flash on a static page). */ -}}
+     (and without a hydration flash on a static page). An item with
+     `coming_soon: true` has no manual yet: it renders as a non-linking
+     grey spine (div, not a) with no standalone-print affordance and no
+     hover lift. */ -}}
 {{- $data := .data -}}
 {{- $id := .id -}}
 {{- $items := $data.items | default slice -}}
@@ -16,37 +19,126 @@
       {{- with $data.title }}<h2 id="{{ $id }}-title">{{ . }}</h2>{{ end }}
     </header>
     {{- end }}
-    <div class="td-bookshelf">
-      {{- range $index, $item := $items }}
-        {{- $hue := mod (mul $index 137) 360 -}}
-        <div class="td-bookshelf__item">
-          <a class="td-bookshelf__book" href="{{ $item.url | relLangURL }}" style="width: 195px; background-color: hsl({{ $hue }}, 40%, 22%);">
-            <span class="td-bookshelf__band"></span>
-            <span class="td-bookshelf__band td-bookshelf__band--tight"></span>
-            <span class="td-bookshelf__plate">
-              <span class="td-bookshelf__title">{{ $item.title | safeHTML }}</span>
-            </span>
-            {{- with $item.subtitle }}
-            <span class="td-bookshelf__plate td-bookshelf__plate--small">
-              <span class="td-bookshelf__imprint">{{ . }}</span>
-            </span>
+    <div class="td-bookshelf-rig" data-bookshelf-rig>
+      <div class="td-bookshelf">
+        {{- range $index, $item := $items }}
+          {{- $hue := mod (mul $index 137) 360 -}}
+          {{- $comingSoon := $item.coming_soon -}}
+          <div class="td-bookshelf__item{{ if $comingSoon }} td-bookshelf__item--coming-soon{{ end }}">
+            {{- if $comingSoon }}
+            <div class="td-bookshelf__book td-bookshelf__book--coming-soon" style="width: 195px;" aria-disabled="true">
+            {{- else }}
+            <a class="td-bookshelf__book" href="{{ $item.url | relLangURL }}" style="width: 195px; background-color: hsl({{ $hue }}, 40%, 22%);">
             {{- end }}
-            <span class="td-bookshelf__band"></span>
-            <span class="td-bookshelf__spacer"></span>
-            {{- with $item.icon }}
-            <span class="td-bookshelf__emblem"><i class="{{ . }}" aria-hidden="true"></i></span>
+              <span class="td-bookshelf__band"></span>
+              <span class="td-bookshelf__band td-bookshelf__band--tight"></span>
+              <span class="td-bookshelf__plate">
+                <span class="td-bookshelf__title">{{ $item.title | safeHTML }}</span>
+              </span>
+              {{- with $item.subtitle }}
+              <span class="td-bookshelf__plate td-bookshelf__plate--small">
+                <span class="td-bookshelf__imprint">{{ . }}</span>
+              </span>
+              {{- end }}
+              <span class="td-bookshelf__band"></span>
+              <span class="td-bookshelf__spacer"></span>
+              {{- with $item.icon }}
+              <span class="td-bookshelf__emblem"><i class="{{ . }}" aria-hidden="true"></i></span>
+              {{- end }}
+              <span class="td-bookshelf__band"></span>
+              <span class="td-bookshelf__band td-bookshelf__band--tight"></span>
+            {{- if $comingSoon }}
+            </div>
+            {{- else }}
+            </a>
             {{- end }}
-            <span class="td-bookshelf__band"></span>
-            <span class="td-bookshelf__band td-bookshelf__band--tight"></span>
-          </a>
-          {{- with $item.standalone_url }}
-          <a class="td-bookshelf__print" href="{{ . }}" target="_blank" rel="noopener noreferrer" title="Open the standalone {{ $item.title | plainify | replaceRE `\s+` ` ` }} manual" aria-label="Open the standalone {{ $item.title | plainify | replaceRE `\s+` ` ` }} manual">
-            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>standalone<br>version</span>
-          </a>
-          {{- end }}
-        </div>
-      {{- end }}
+            {{- with $item.standalone_url }}
+            <a class="td-bookshelf__print" href="{{ . }}" target="_blank" rel="noopener noreferrer" title="Open the standalone {{ $item.title | plainify | replaceRE `\s+` ` ` }} manual" aria-label="Open the standalone {{ $item.title | plainify | replaceRE `\s+` ` ` }} manual">
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>standalone<br>version</span>
+            </a>
+            {{- end }}
+          </div>
+        {{- end }}
+      </div>
+      {{- /* Easter egg: the left peg is a real button, sitting flush under
+           the shelf bar like the other (decorative) peg. Five clicks snap
+           it off; the shelf then swings down as a hinge pivoting on the
+           surviving right peg, overshooting past vertical before settling
+           at rotate(-90deg) (see the keyframes in bookshelf.css), while
+           the books slide left along the tilting surface and then drop
+           off the bottom of the component (no fade — see the script
+           below). Reload resets it; no state is persisted. */ -}}
+      <div class="td-bookshelf__shelf" data-bookshelf-shelf aria-hidden="true">
+        <button type="button" class="td-bookshelf__peg td-bookshelf__peg--left" data-bookshelf-peg aria-label="Nudge the shelf peg"></button>
+        <span class="td-bookshelf__peg td-bookshelf__peg--right" aria-hidden="true"></span>
+      </div>
+      {{- /* No `hidden` here: it stays in flow (invisible, inert) from
+           first paint so the rig's height never changes when it's
+           revealed -- toggling `hidden` on reveal was shifting the
+           bottom edge of the section. */ -}}
+      <button type="button" class="td-bookshelf__restore" data-bookshelf-restore disabled>Put the shelf back up</button>
     </div>
-    <div class="td-bookshelf__shelf" aria-hidden="true"></div>
   </div>
 </section>
+<script>
+(function () {
+  var rig = document.querySelector('[data-bookshelf-rig]');
+  if (!rig) return;
+  var shelf = rig.querySelector('[data-bookshelf-shelf]');
+  var peg = rig.querySelector('[data-bookshelf-peg]');
+  if (!shelf || !peg) return;
+  var items = rig.querySelectorAll('.td-bookshelf__item');
+  var restore = rig.querySelector('[data-bookshelf-restore]');
+  var COLLAPSE_AT = 5;
+  var SETTLE_DELAY_MS = 1600;
+  var clicks = 0;
+
+  function collapse() {
+    peg.disabled = true;
+    peg.classList.add('is-broken');
+    shelf.classList.add('is-collapsed');
+    // Horizontal drift is a share of the viewport width rather than a
+    // fixed pixel count, so it stays proportionate on a wide monitor; it
+    // stays modest next to --fall-y so the motion reads as a drop, not a
+    // slide.
+    var vw = window.innerWidth;
+    Array.prototype.forEach.call(items, function (item, i) {
+      var fallX = -(vw * 0.015 + Math.random() * vw * 0.025);
+      item.style.setProperty('--fall-x', fallX + 'px');
+      // Generous enough to clear the section's clip boundary (shelf
+      // height + the padding added below it) from any starting row
+      // position, so nothing is left resting mid-page after it "lands".
+      item.style.setProperty('--fall-y', (780 + Math.random() * 260) + 'px');
+      // Kept well under 90deg -- a book tipping off a shelf pitches over,
+      // it doesn't cartwheel -- and jittered delay/duration per item so
+      // the row reads as several separate books, not one synchronised fan.
+      item.style.setProperty('--fall-rot', -(18 + Math.random() * 35) + 'deg');
+      item.style.animationDelay = (i * 70 + Math.random() * 60) + 'ms';
+      item.style.animationDuration = (850 + Math.random() * 300) + 'ms';
+      item.classList.add('is-falling');
+    });
+    if (restore) {
+      window.setTimeout(function () {
+        restore.disabled = false;
+        restore.classList.add('is-visible');
+      }, SETTLE_DELAY_MS);
+    }
+  }
+
+  peg.addEventListener('click', function () {
+    if (shelf.classList.contains('is-collapsed')) return;
+    clicks += 1;
+    peg.style.setProperty('--peg-wiggle', (clicks * 2) + 'deg');
+    peg.classList.remove('is-wiggling');
+    void peg.offsetWidth;
+    peg.classList.add('is-wiggling');
+    if (clicks >= COLLAPSE_AT) collapse();
+  });
+
+  if (restore) {
+    restore.addEventListener('click', function () {
+      window.location.reload();
+    });
+  }
+})();
+</script>

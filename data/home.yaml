@@ -35,6 +35,14 @@ bookshelf:
       url: maas/
       standalone_url: https://rh-aiservices-bu.github.io/CAI-Field-Manual-MaaS/
       icon: fa-solid fa-cloud
+    - title: Agentic
+      subtitle: Coming soon
+      icon: fa-solid fa-robot
+      coming_soon: true
+    - title: Security
+      subtitle: Coming soon
+      icon: fa-solid fa-shield-halved
+      coming_soon: true
 
 
 cards:

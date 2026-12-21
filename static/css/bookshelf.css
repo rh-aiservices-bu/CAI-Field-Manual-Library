@@ -8,6 +8,14 @@
   max-width: none;
 }
 
+/* Default .td-site-container caps at 1280px (minus 2x28px padding = 1224px
+   inner width), which fits only 5 of the current 195px-wide spines before
+   wrapping. Raise the cap here so the shelf's own item count decides
+   wrapping, not an unrelated global container width. */
+.td-bookshelf-section .td-site-container {
+  max-width: 1320px;
+}
+
 .td-bookshelf {
   display: flex;
   align-items: flex-end;
@@ -181,10 +189,26 @@
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 }
 
+/* Easter-egg rig: extra room below the shelf, both for its own sake and
+   so the fall has space to play out before the section itself (not this
+   tight wrapper -- a wrapper clipped flush to the shelf read as a visible
+   "boxed in" edge) clips it from the CTA section below. */
+.td-bookshelf-rig {
+  padding-bottom: 96px;
+}
+
+.td-bookshelf-section {
+  overflow: hidden;
+}
+
 .td-bookshelf__shelf {
+  position: relative;
   height: 16px;
   margin: 0 auto;
-  max-width: 900px;
+  /* Wide enough to run under all current spines (6 x 195px + 5 x 14px gap
+     = 1240px) with a little overhang either side, capped by the section's
+     own 1320px container so it never outgrows it. */
+  max-width: 1260px;
   border-radius: 2px;
   background: linear-gradient(
     to bottom,
@@ -192,6 +216,138 @@
     rgba(82, 58, 36, 0.98)
   );
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+  /* Pivot used by the fall animation below sits at the right peg. */
+  transform-origin: 100% 50%;
+}
+
+/* Easter egg: a peg under each end of the shelf, the same timber as the
+   bar itself (not a distinct material) so it's subtle through blending
+   in rather than through transparency. The left one is a real button
+   (see bookshelf.html's inline script): it wiggles a little more each
+   click and on the fifth snaps off, letting the shelf swing down from
+   the surviving right peg. */
+.td-bookshelf__peg {
+  position: absolute;
+  top: 100%;
+  width: 13px;
+  height: 13px;
+  margin-top: -3px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  background: linear-gradient(
+    180deg,
+    rgba(160, 124, 70, 0.95),
+    rgba(82, 58, 36, 0.98)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.td-bookshelf__peg--left {
+  left: 7px;
+  transform: translateX(-50%);
+}
+
+.td-bookshelf__peg--right {
+  right: 7px;
+  transform: translateX(50%);
+}
+
+button.td-bookshelf__peg--left {
+  appearance: none;
+  cursor: pointer;
+}
+
+button.td-bookshelf__peg--left:hover,
+button.td-bookshelf__peg--left:focus-visible {
+  filter: brightness(1.2);
+}
+
+button.td-bookshelf__peg--left:disabled {
+  cursor: default;
+}
+
+@keyframes td-bookshelf-peg-wiggle {
+  0% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  25% {
+    transform: translateX(-50%) rotate(var(--peg-wiggle, 4deg));
+  }
+  50% {
+    transform: translateX(-50%) rotate(calc(var(--peg-wiggle, 4deg) * -1));
+  }
+  75% {
+    transform: translateX(-50%) rotate(calc(var(--peg-wiggle, 4deg) * 0.5));
+  }
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+}
+
+.td-bookshelf__peg--left.is-wiggling {
+  animation: td-bookshelf-peg-wiggle 0.4s ease;
+}
+
+/* Peg snaps off: a quick drop-and-fade, distinct from (and faster than)
+   the shelf's own fall, so it reads as breaking away first. */
+.td-bookshelf__peg--left.is-broken {
+  transition: transform 0.25s ease-in, opacity 0.2s ease-in 0.1s;
+  transform: translateX(-50%) translateY(16px) rotate(-40deg);
+  opacity: 0;
+}
+
+/* Fifth click: the shelf swings from the surviving right peg like a
+   hinge that has just lost its other support -- an accelerating drop,
+   overshooting past vertical, then a couple of damped oscillations
+   before it settles hanging straight down. */
+@keyframes td-bookshelf-fall {
+  0% {
+    transform: rotate(0deg);
+  }
+  45% {
+    transform: rotate(-96deg);
+  }
+  62% {
+    transform: rotate(-84deg);
+  }
+  78% {
+    transform: rotate(-93deg);
+  }
+  90% {
+    transform: rotate(-88deg);
+  }
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+.td-bookshelf__shelf.is-collapsed {
+  animation: td-bookshelf-fall 1.1s cubic-bezier(0.56, 0.04, 0.68, 0.33) forwards;
+}
+
+/* Books: no fade, no horizontal slide along the shelf first -- once the
+   surface is gone there is nothing to slide on, so each one just tips
+   and drops, tumbling slightly to the left as it falls (vertical motion
+   dominates; --fall-x is a modest drift, not a slide). Gravity-style
+   ease-in, clipped by .td-bookshelf-section's overflow so it reads as
+   leaving the bottom of frame rather than vanishing. The fall custom
+   properties are randomised per item by the script so the books don't
+   fall in unison. */
+@keyframes td-bookshelf-item-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate(var(--fall-x, -60px), var(--fall-y, 600px)) rotate(var(--fall-rot, -45deg));
+  }
+}
+
+.td-bookshelf__item.is-falling {
+  animation: td-bookshelf-item-fall 1s cubic-bezier(0.56, 0.04, 0.68, 0.33) both;
+  pointer-events: none;
 }
 
 /* Print affordance: sibling anchor positioned above the emblem;
@@ -228,4 +384,158 @@
   background: rgba(0, 0, 0, 0.52);
   color: var(--gold, #c9b081);
   text-decoration: none;
+}
+
+/* Coming-soon spine: same silhouette as a real book, but hollow (page
+   shows through) with a regular two-way diagonal crosshatch fill -- like
+   Excalidraw's cross-hatch fill style, a clean, evenly-spaced diamond
+   lattice rather than solid ink or an irregular hand-sketch. Not a link,
+   so no hover lift/shadow-intensify. */
+.td-bookshelf__item--coming-soon {
+  cursor: default;
+}
+
+.td-bookshelf__item--coming-soon:hover,
+.td-bookshelf__item--coming-soon:focus-within {
+  transform: none;
+}
+
+.td-bookshelf__book--coming-soon {
+  --gold: #3f3f3f;
+  --gold-dim: #222;
+  background-color: transparent;
+  /* Each direction layers two slightly different periods (5px/7px) at low
+     opacity so the overlap gives the parallel lines a bit of spacing
+     variance instead of one perfectly even period, while staying faint
+     enough to sit behind the title/plate text. */
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(40, 40, 40, 0.16) 0px,
+      rgba(40, 40, 40, 0.16) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(40, 40, 40, 0.14) 0px,
+      rgba(40, 40, 40, 0.14) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(40, 40, 40, 0.16) 0px,
+      rgba(40, 40, 40, 0.16) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(40, 40, 40, 0.14) 0px,
+      rgba(40, 40, 40, 0.14) 1px,
+      transparent 1px,
+      transparent 7px
+    );
+  border: 1.5px solid rgba(40, 40, 40, 0.85);
+  filter: none;
+  box-shadow: none;
+}
+
+.td-bookshelf__book--coming-soon .td-bookshelf__plate,
+.td-bookshelf__book--coming-soon .td-bookshelf__emblem {
+  border-color: rgba(40, 40, 40, 0.65);
+}
+
+.td-bookshelf__item--coming-soon:hover .td-bookshelf__book--coming-soon,
+.td-bookshelf__item--coming-soon:focus-within .td-bookshelf__book--coming-soon,
+.td-bookshelf__book--coming-soon:hover,
+.td-bookshelf__book--coming-soon:focus-visible {
+  filter: none;
+}
+
+/* Pencil-grey at this weight reads fine on a light page but needs lifting
+   to a lighter grey so it still looks hand-sketched (not invisible) once
+   the background goes dark. */
+[data-bs-theme='dark'] .td-bookshelf__book--coming-soon {
+  --gold: #b7b7b7;
+  --gold-dim: #8a8a8a;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(200, 200, 200, 0.14) 0px,
+      rgba(200, 200, 200, 0.14) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(200, 200, 200, 0.12) 0px,
+      rgba(200, 200, 200, 0.12) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(200, 200, 200, 0.14) 0px,
+      rgba(200, 200, 200, 0.14) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(200, 200, 200, 0.12) 0px,
+      rgba(200, 200, 200, 0.12) 1px,
+      transparent 1px,
+      transparent 7px
+    );
+  border-color: rgba(200, 200, 200, 0.55);
+}
+
+[data-bs-theme='dark'] .td-bookshelf__book--coming-soon .td-bookshelf__plate,
+[data-bs-theme='dark'] .td-bookshelf__book--coming-soon .td-bookshelf__emblem {
+  border-color: rgba(200, 200, 200, 0.45);
+}
+
+/* Easter egg: present (and its space reserved) from first paint, so
+   revealing it after the shelf settles (see SETTLE_DELAY_MS in the
+   script) never changes the rig's height -- toggling it in and out of
+   layout was making the bottom edge of the section jump. It's inert
+   until then (disabled, not just invisible) so it can't be tabbed to or
+   clicked early. A plain reload is enough to reset everything, since no
+   state is persisted. */
+.td-bookshelf__restore {
+  display: block;
+  margin: 24px auto 0;
+  padding: 8px 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(130, 96, 62, 0.55);
+  background: transparent;
+  color: rgba(130, 96, 62, 0.95);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.td-bookshelf__restore.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.td-bookshelf__restore:hover,
+.td-bookshelf__restore:focus-visible {
+  background: rgba(130, 96, 62, 0.12);
+}
+
+[data-bs-theme='dark'] .td-bookshelf__restore {
+  border-color: rgba(201, 176, 129, 0.55);
+  color: rgba(201, 176, 129, 0.95);
+}
+
+[data-bs-theme='dark'] .td-bookshelf__restore:hover,
+[data-bs-theme='dark'] .td-bookshelf__restore:focus-visible {
+  background: rgba(201, 176, 129, 0.12);
 }
